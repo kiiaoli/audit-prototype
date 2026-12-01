@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AUDIT-alkoholitesti</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600;700;800&display=swap');
+  :root{--bg:#eef7fd;--card:#fff;--ink:#00175A;--mute:#00175A;--accent:#005293;--bright:#269EEF;--tint:#e3f4ff;--ok:#114E40;--line:#A3DEFF;--red:#E04F66;--red-tint:#FFD6D9}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:'Open Sans',Arial,sans-serif;background:var(--bg);color:var(--ink)}
+  header{position:sticky;top:0;z-index:5;background:rgba(238,247,253,.95);backdrop-filter:blur(8px);padding:12px 20px;border-bottom:1px solid var(--line)}
+  .bar{max-width:720px;margin:0 auto}
+  .top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:10px}
+  .top h1{font-size:16px;margin:0}
+  .link{background:none;color:var(--accent);padding:6px 0;text-decoration:underline;font-size:14px;white-space:nowrap}
+  .steps{display:flex;justify-content:space-between;gap:4px}
+  .step{position:relative;width:30px;height:30px;flex:none;padding:0;border-radius:50%;background:#fff;color:var(--ink);border:2px solid var(--line);font-size:13px;font-weight:700}
+  .step.cur{border-color:var(--accent)}
+  .step.done{background:var(--accent);border-color:var(--accent);color:#fff}
+  .step.done::after{content:"✓";position:absolute;top:-5px;right:-5px;width:15px;height:15px;border-radius:50%;background:var(--ok);color:#fff;font-size:10px;line-height:15px}
+  .step.skip{background:var(--red-tint);border-color:var(--red);color:var(--ink)}
+  main{max-width:720px;margin:0 auto;padding:12px 16px 60vh}
+  .q{padding:8px 0;opacity:.5;transition:opacity .3s;scroll-margin-top:var(--hh,110px)}
+  .q.active,.q.done,.q.skipped{opacity:1}
+  .card{background:var(--card);border:2px solid transparent;border-radius:4px;padding:24px;box-shadow:0 2px 12px rgba(0,23,90,.08);transition:border-color .3s}
+  .q.active .card{border-color:var(--accent)}
+  .q.done .card{border-color:var(--ok)}
+  .q.skipped .card{border-color:var(--red)}
+  .num{font-size:13px;color:var(--accent);font-weight:700;margin-bottom:6px}
+  h2{font-size:22px;font-weight:700;margin:0 0 16px}
+  .opt{display:flex;align-items:center;gap:12px;padding:13px 14px;border:1.5px solid var(--line);border-radius:4px;margin-bottom:8px;cursor:pointer;font-size:16px}
+  .opt:hover{border-color:var(--accent)}
+  .opt:has(input:checked){border-color:var(--accent);background:var(--tint)}
+  .opt input{width:20px;height:20px;accent-color:var(--accent)}
+  .row{display:flex;justify-content:space-between;align-items:center;margin-top:14px;gap:10px}
+  .hint{color:var(--mute);font-size:14px;opacity:.8}
+  button{font:inherit;font-weight:600;border:0;border-radius:4px;padding:12px 22px;background:var(--accent);color:#fff;cursor:pointer}
+  button.sec{background:#fff;color:var(--accent);border:2px solid var(--accent)}
+  button.ghost{background:none;color:var(--accent);text-decoration:underline;padding:8px 4px}
+  button:disabled{background:#8298A5;cursor:default}
+  button.saved{background:var(--ok);cursor:default}
+  .big{font-size:56px;font-weight:800;color:var(--accent);text-align:center}
+  .result{text-align:center}
+  .meter{height:14px;background:var(--line);border-radius:9px;overflow:hidden;margin:14px 0}
+  .meter div{height:100%;background:var(--bright);width:0;transition:width 1s}
+  .warn{background:var(--red-tint);border-left:4px solid var(--red);padding:12px 14px;text-align:left;border-radius:4px;margin:14px 0}
+  .warn p{margin:0 0 10px}
+  .stack{display:flex;flex-direction:column;gap:10px;margin-top:16px}
+  .stack button{width:100%;padding:15px}
+  #result{display:none}
+  #result.show{display:block}
+  .entry{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:10px}
+  .entry b{font-size:18px}
+  .entry small{display:block;color:var(--mute);opacity:.8}
+  .pts{font-size:22px;font-weight:800;color:var(--accent);white-space:nowrap}
+  #listView{display:none}
+  dialog{width:calc(100% - 24px);max-width:640px;max-height:90vh;padding:0;border:0;border-radius:4px;color:var(--ink);font-family:inherit}
+  dialog::backdrop{background:rgba(0,23,90,.5)}
+  .dlg{padding:22px;overflow:auto;max-height:90vh}
+  .dlg h2{margin:0 0 4px}
+  .dlg ol{padding-left:22px;margin:16px 0}
+  .dlg li{margin-bottom:12px}
+  .dlg .ans{display:block;font-weight:700;color:var(--accent)}
+  .dlg .miss{color:#B3243D}
+  .total{font-size:18px;font-weight:800;border-top:2px solid var(--line);padding-top:12px}
+  .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+  .actions button{flex:1;min-width:110px}
+  .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ok);color:#fff;padding:12px 20px;border-radius:4px;z-index:20;display:none}
+  button:focus-visible,.opt:focus-within{outline:3px solid var(--bright);outline-offset:2px}
+  @media(max-width:600px){header{padding:10px 14px}.top h1{font-size:14px}.step{width:26px;height:26px;font-size:12px}main{padding:8px 10px 60vh}.card{padding:16px}h2{font-size:18px;margin-bottom:12px}.opt{padding:14px;min-height:52px}.row{flex-direction:column-reverse;align-items:stretch}.row button{width:100%}.hint{text-align:center}.big{font-size:44px}.entry{flex-wrap:wrap}}
+  button,.opt{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+  @media print{header,main,.toast,.actions{display:none!important}dialog{position:static;width:100%;max-width:none;max-height:none;box-shadow:none}.dlg{max-height:none;overflow:visible}}
+</style>
+</head>
+<body>
+<header><div class="bar">
+  <div class="top"><h1>AUDIT-alkoholitesti</h1><button class="link" id="nav">Näytä aiemmat</button></div>
+  <div class="steps" id="steps"></div>
+</div></header>
+
+<main id="formView"></main>
+<main id="listView">
+  <h2 style="margin:12px 0 16px">Aiemmat vastaukset</h2>
+  <div id="list"></div>
+  <div class="stack"><button id="newTest">Aloita uusi testi</button></div>
+</main>
+
+<dialog id="dlg"><div class="dlg" id="dlgBody"></div></dialog>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+const F=["Ei koskaan","Harvemmin kuin kerran kuussa","Kerran kuussa","Kerran viikossa","Päivittäin tai lähes päivittäin"];
+const freq=F.map((l,i)=>[l,i]);
+const yn=[["Ei",0],["Kyllä, mutta ei viimeksi kuluneen vuoden aikana",2],["Kyllä, viimeksi kuluneen vuoden aikana",4]];
+const Q=[
+ {t:"Kuinka usein juot alkoholijuomia?",o:[["En koskaan",0],["Kerran kuussa tai harvemmin",1],["2–4 kertaa kuussa",2],["2–3 kertaa viikossa",3],["4 kertaa viikossa tai useammin",4]]},
+ {t:"Montako annosta alkoholia tavallisesti otat niinä päivinä, jolloin käytät alkoholia?",o:[["1–2 annosta",0],["3–4 annosta",1],["5–6 annosta",2],["7–9 annosta",3],["10 annosta tai enemmän",4]],hint:"Yksi annos = 12 g alkoholia, esim. pullo keskiolutta (0,33 l) tai 12 cl viiniä."},
+ {t:"Kuinka usein juot kerralla kuusi annosta tai enemmän?",o:freq},
+ {t:"Kuinka usein viimeksi kuluneen vuoden aikana olet huomannut, ettet pysty lopettamaan juomista aloitettuasi?",o:freq},
+ {t:"Kuinka usein viimeksi kuluneen vuoden aikana et ole pystynyt tekemään sitä, mitä sinulta odotettiin, koska olit juonut?",o:freq},
+ {t:"Kuinka usein viimeksi kuluneen vuoden aikana olet tarvinnut aamulla ensimmäiseksi alkoholiannoksen päästäksesi liikkeelle edellisen illan juomisen jälkeen?",o:freq},
+ {t:"Kuinka usein viimeksi kuluneen vuoden aikana olet tuntenut syyllisyyttä tai katumusta juotuasi?",o:freq},
+ {t:"Kuinka usein viimeksi kuluneen vuoden aikana et ole pystynyt muistamaan edellisen illan tapahtumia, koska olit juonut?",o:freq},
+ {t:"Oletko itse tai onko joku muu loukkaantunut alkoholinkäyttösi seurauksena?",o:yn},
+ {t:"Onko sukulainen, ystävä, lääkäri tai joku muu ollut huolissaan juomisestasi tai ehdottanut, että vähentäisit?",o:yn}
+];
+const N=Q.length, KEY="audit_entries";
+const $=s=>document.querySelector(s);
+const sel=Array(N).fill(null), skipped=Array(N).fill(false);
+let active=0, reached=false, saved=false, sex="f";
+
+const total=s=>s.reduce((a,v,i)=>a+(v==null?0:Q[i].o[v][1]),0);
+const missingOf=s=>s.filter(v=>v==null).length;
+function risk(score,sx){
+  const th=sx==="f"?6:8;
+  return score<th?["Matalan riskin alkoholinkäyttö","Alkoholinkäyttösi ei pisteiden perusteella ole riskitasolla."]:
+    score<16?["Lisääntynyt riski","Alkoholinkäyttösi on riskitasolla. Kannattaa harkita juomisen vähentämistä."]:
+    score<20?["Haitallinen käyttö","Alkoholinkäyttö on todennäköisesti jo aiheuttanut haittoja. Suosittelemme keskustelemaan terveydenhuollon ammattilaisen kanssa."]:
+    ["Todennäköinen riippuvuus","Pisteet viittaavat alkoholiriippuvuuteen. Ota yhteys terveydenhuoltoon arviota ja tukea varten."];
+}
+const fmt=ts=>{const d=new Date(ts),z=n=>String(n).padStart(2,"0");return `${d.getDate()}.${d.getMonth()+1}.${d.getFullYear()} klo ${d.getHours()}:${z(d.getMinutes())}`};
+
+function loadEntries(){try{return JSON.parse(localStorage.getItem(KEY))}catch(e){return null}}
+function storeEntries(a){try{localStorage.setItem(KEY,JSON.stringify(a))}catch(e){}}
+if(!loadEntries()){ // esimerkkidataa listanäkymää varten
+  storeEntries([
+    {id:1,ts:new Date("2026-09-14T18:20").getTime(),sex:"f",sel:[1,0,1,0,0,0,1,0,0,0]},
+    {id:2,ts:new Date("2026-03-02T09:05").getTime(),sex:"f",sel:[2,1,2,1,0,0,1,1,0,1]}
+  ]);
+}
+
+// Stepper
+const stepsEl=$("#steps"), steps=Q.map((_,i)=>{
+  const b=document.createElement("button");b.className="step";b.textContent=i+1;
+  b.onclick=()=>{setActive(i);scrollToQ(i)};stepsEl.appendChild(b);return b});
+
+// Questions
+const formView=$("#formView");
+const secs=Q.map((q,i)=>{
+  const s=document.createElement("section");s.className="q";s.id="q"+i;
+  s.innerHTML=`<div class="card"><div class="num">KYSYMYS ${i+1} / ${N}</div><h2>${q.t}</h2>
+   ${q.o.map((o,j)=>`<label class="opt"><input type="radio" name="n${i}" value="${j}">${o[0]}</label>`).join("")}
+   <div class="row"><span class="hint">${q.hint||""}</span><button class="ghost">Ohita kysymys</button></div></div>`;
+  formView.appendChild(s);
+  s.addEventListener("change",e=>{
+    const was=sel[i]!=null;
+    sel[i]=+e.target.value;skipped[i]=false;saved=false;
+    if(reached){renderResult();if(!was)afterAnswer(i)}else afterAnswer(i);
+    refresh();
+  });
+  s.querySelector(".ghost").onclick=()=>{if(sel[i]==null)skipped[i]=true;afterAnswer(i)};
+  return s;
+});
+const res=document.createElement("section");res.className="q";res.id="result";formView.appendChild(res);
+
+function firstMissing(){return sel.findIndex(v=>v==null)}
+function afterAnswer(i){
+  if(!reached){if(i+1>=N)finish();else go(i+1)}
+  else{const m=sel.findIndex((v,j)=>v==null&&j>i),m2=m>=0?m:sel.findIndex((v,j)=>v==null&&j!==i);if(m2>=0)go(m2);else scrollEl(res)}
+  refresh();
+}
+function go(i){setActive(i);scrollToQ(i)}
+function setActive(i){active=i;refresh()}
+function scrollEl(el){setTimeout(()=>el.scrollIntoView({behavior:"smooth",block:"start"}),250)}
+function scrollToQ(i){scrollEl(secs[i])}
+function finish(){
+  reached=true;
+  sel.forEach((v,i)=>{if(v==null)skipped[i]=true});
+  active=-1;renderResult();refresh();scrollEl(res);
+}
+function refresh(){
+  steps.forEach((b,i)=>{
+    const st=sel[i]!=null?"done":skipped[i]?"skip":"";
+    b.className="step "+st+(i===active?" cur":"");
+    b.setAttribute("aria-label",`Kysymys ${i+1}: ${st==="done"?"vastattu":st==="skip"?"ohitettu":"ei vastattu"}`);
+    secs[i].classList.toggle("active",i===active);
+    secs[i].classList.toggle("done",sel[i]!=null);
+    secs[i].classList.toggle("skipped",sel[i]==null&&skipped[i]);
+  });
+}
+
+function renderResult(){
+  const score=total(sel), miss=missingOf(sel), [label,txt]=risk(score,sex);
+  res.classList.add("show","active");
+  res.innerHTML=`<div class="card result"><div class="num">TULOKSESI</div>
+  <div class="big">${score}<small style="font-size:24px"> / 40</small></div>
+  <h2>${label}</h2><div class="meter"><div id="m"></div></div><p>${txt}</p>
+  ${miss?`<div class="warn"><p><b>${miss} kysymystä jäi vastaamatta.</b> Tulos on alustava.</p><button class="sec" id="fill">Vastaa puuttuviin kysymyksiin</button></div>`:""}
+  <div class="hint" style="margin-bottom:8px">Riskiraja riippuu sukupuolesta:</div>
+  <label class="opt"><input type="radio" name="sx" value="f" ${sex==="f"?"checked":""}>Nainen (riskiraja 6 p.)</label>
+  <label class="opt"><input type="radio" name="sx" value="m" ${sex==="m"?"checked":""}>Mies (riskiraja 8 p.)</label>
+  <p class="hint">Tämä on esimerkki, ei lääketieteellinen diagnoosi.</p>
+  <div class="stack">
+    <button class="sec" id="viewAns">Vastauksesi</button>
+    <button id="save" class="${saved?"saved":""}">${saved?"Tallennettu ✓":"Tallenna vastaukset"}</button>
+    <button class="ghost" id="restart">Aloita alusta</button>
+  </div></div>`;
+  res.querySelectorAll("input[name=sx]").forEach(x=>x.onchange=()=>{sex=x.value;saved=false;renderResult()});
+  const f=$("#fill");if(f)f.onclick=()=>go(firstMissing());
+  $("#viewAns").onclick=()=>openModal({ts:Date.now(),sex,sel});
+  $("#save").onclick=()=>{
+    if(saved)return;
+    const a=loadEntries()||[];a.push({id:Date.now(),ts:Date.now(),sex,sel:[...sel]});
+    storeEntries(a);saved=true;renderResult();toast("Vastaukset tallennettu");
+  };
+  $("#restart").onclick=()=>location.reload();
+  setTimeout(()=>{const m=$("#m");if(m)m.style.width=score/40*100+"%"},50);
+}
+
+// Modal
+let modalText="";
+function openModal(e){
+  const score=total(e.sel), miss=missingOf(e.sel);
+  const lines=Q.map((q,i)=>{const v=e.sel[i];return {q:q.t,a:v==null?"Ei vastattu":q.o[v][0],p:v==null?null:q.o[v][1]}});
+  modalText=`AUDIT-alkoholitesti – ${fmt(e.ts)}\n\n`+lines.map((l,i)=>`${i+1}. ${l.q}\n   Vastaus: ${l.a}${l.p==null?"":` (${l.p} p.)`}`).join("\n\n")+`\n\nPisteet yhteensä: ${score} / 40${miss?` (${miss} kysymystä vastaamatta)`:""}`;
+  $("#dlgBody").innerHTML=`<h2>Vastauksesi</h2><div class="hint">AUDIT-alkoholitesti · ${fmt(e.ts)}</div>
+  <ol>${lines.map(l=>`<li>${l.q}<span class="ans ${l.p==null?"miss":""}">${l.a}${l.p==null?"":` · ${l.p} p.`}</span></li>`).join("")}</ol>
+  <div class="total">Pisteet yhteensä: ${score} / 40</div>
+  <div class="actions"><button class="sec" id="copy">Kopioi</button><button class="sec" id="pdf">Tulosta PDF</button><button id="close">Sulje</button></div>`;
+  $("#copy").onclick=copyText;
+  $("#pdf").onclick=()=>window.print();
+  $("#close").onclick=()=>$("#dlg").close();
+  $("#dlg").showModal();
+}
+function copyText(){
+  const done=()=>toast("Kopioitu leikepöydälle");
+  const fallback=()=>{const t=document.createElement("textarea");t.value=modalText;document.body.appendChild(t);t.select();document.execCommand("copy");t.remove();done()};
+  if(navigator.clipboard)navigator.clipboard.writeText(modalText).then(done,fallback);else fallback();
+}
+$("#dlg").addEventListener("click",e=>{if(e.target.id==="dlg")e.target.close()});
+let tt;function toast(m){const t=$("#toast");t.textContent=m;t.style.display="block";clearTimeout(tt);tt=setTimeout(()=>t.style.display="none",2000)}
+
+// Aiemmat
+function renderList(){
+  const a=(loadEntries()||[]).slice().sort((x,y)=>y.ts-x.ts);
+  $("#list").innerHTML=a.length?a.map(e=>{
+    const sc=total(e.sel), m=missingOf(e.sel);
+    return `<div class="card entry"><div><b>${fmt(e.ts)}</b><small>${risk(sc,e.sex)[0]}${m?` · ${m} vastaamatta`:""}</small></div>
+    <div class="pts">${sc} / 40</div><button class="sec" data-id="${e.id}">Avaa vastaukset</button></div>`}).join("")
+    :`<div class="card"><p>Ei tallennettuja vastauksia vielä.</p></div>`;
+  $("#list").querySelectorAll("button").forEach(b=>b.onclick=()=>openModal(a.find(e=>e.id==b.dataset.id)));
+}
+function showView(v){
+  const list=v==="list";
+  if(list)renderList();
+  formView.style.display=list?"none":"block";
+  $("#listView").style.display=list?"block":"none";
+  stepsEl.style.display=list?"none":"flex";
+  $("#nav").textContent=list?"Takaisin testiin":"Näytä aiemmat";
+  window.scrollTo(0,0);sizeHeader();
+}
+$("#nav").onclick=()=>showView($("#listView").style.display==="block"?"form":"list");
+$("#newTest").onclick=()=>location.reload();
+
+function sizeHeader(){document.documentElement.style.setProperty("--hh",document.querySelector("header").offsetHeight+8+"px")}
+addEventListener("resize",sizeHeader);
+secs[0].classList.add("active");refresh();sizeHeader();
+</script>
+</body>
+</html>

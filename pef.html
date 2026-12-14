@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PEF-seurantalomake</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600;700;800&display=swap');
+  :root{--bg:#eef7fd;--card:#fff;--ink:#00175A;--accent:#005293;--bright:#269EEF;--tint:#e3f4ff;--ok:#114E40;--line:#A3DEFF;--red:#E04F66;--red-ink:#B3243D;--red-tint:#FFE3E5;--yel:#FAD630;--yel-ink:#6b5400;--grn:#A2E4B8}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:'Open Sans',Arial,sans-serif;background:var(--bg);color:var(--ink)}
+  header{background:var(--accent);color:#fff;padding:14px 20px}
+  .wrap{max-width:760px;margin:0 auto}
+  .hd{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+  .hd a{color:#fff;font-size:14px;white-space:nowrap;margin-top:3px}
+  header h1{margin:0;font-size:20px}
+  header p{margin:2px 0 0;font-size:14px;opacity:.9}
+  main{max-width:760px;margin:0 auto;padding:14px 16px 120px}
+  .card{background:var(--card);border-radius:4px;padding:20px;box-shadow:0 2px 12px rgba(0,23,90,.08);margin-bottom:14px}
+  h2{font-size:18px;margin:0 0 4px}
+  h3{font-size:16px;margin:0 0 2px}
+  .sub{font-size:14px;opacity:.8;margin:0 0 12px}
+  .strip{display:flex;gap:6px;overflow-x:auto;padding:4px 2px 8px;scroll-snap-type:x proximity}
+  .day{flex:none;width:48px;padding:6px 0 8px;border:2px solid var(--line);background:#fff;color:var(--ink);border-radius:4px;font-size:12px;line-height:1.25;scroll-snap-align:center}
+  .day b{display:block;font-size:17px}
+  .day i{display:block;font-style:normal;font-size:11px;height:14px;font-weight:700}
+  .day.sel{border-color:var(--accent);background:var(--tint)}
+  .day.done i{color:var(--ok)}
+  .day.draft{border-style:dashed}
+  .day.draft i{color:var(--yel-ink)}
+  .day:disabled{opacity:.35;cursor:default}
+  .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;opacity:.85;margin-top:2px}
+  .dayhead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:14px}
+  .dayhead h2{font-size:20px;text-align:center;flex:1;margin:0}
+  .dayhead small{display:block;font-size:13px;font-weight:600;color:var(--accent)}
+  button{font:inherit;font-weight:600;border:0;border-radius:4px;padding:12px 20px;background:var(--accent);color:#fff;cursor:pointer;touch-action:manipulation}
+  button.sec{background:#fff;color:var(--accent);border:2px solid var(--accent);padding:10px 18px}
+  button.icon{width:44px;height:44px;padding:0;font-size:20px;background:#fff;color:var(--accent);border:2px solid var(--line)}
+  button:disabled{opacity:.4;cursor:default}
+  button:focus-visible,input:focus-visible,textarea:focus-visible,.opt:focus-within{outline:3px solid var(--bright);outline-offset:2px}
+  .blows{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+  label.f{display:block;font-size:13px;font-weight:600;margin-bottom:4px}
+  input[type=number],textarea{width:100%;padding:12px;font:inherit;font-size:16px;border:1.5px solid var(--line);border-radius:4px;background:#fff;color:var(--ink)}
+  input.bad{border-color:var(--red);background:var(--red-tint)}
+  textarea{min-height:80px;resize:vertical}
+  .res{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0;min-height:30px;font-size:14px}
+  .chip{display:inline-block;padding:4px 10px;border-radius:99px;font-weight:700;font-size:13px}
+  .z-g{background:var(--grn);color:var(--ok)}
+  .z-y{background:var(--yel);color:#3d3000}
+  .z-r{background:var(--red-tint);color:var(--red-ink);border:1px solid var(--red)}
+  .err{color:var(--red-ink);font-weight:600}
+  .seg{display:flex;gap:8px;flex-wrap:wrap}
+  .opt{display:flex;align-items:center;gap:10px;padding:11px 14px;border:1.5px solid var(--line);border-radius:4px;cursor:pointer;font-size:15px;background:#fff;flex:1 1 auto;min-height:48px}
+  .opt:has(input:checked){border-color:var(--accent);background:var(--tint)}
+  .opt input{width:20px;height:20px;accent-color:var(--accent);flex:none}
+  .stack{display:flex;flex-direction:column;gap:8px}
+  .grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+  .step{display:flex;gap:8px;align-items:center;max-width:220px}
+  .step input{text-align:center}
+  hr{border:0;border-top:1px solid var(--line);margin:18px 0}
+  .stat{display:flex;gap:10px;flex-wrap:wrap;font-size:14px;margin-top:8px}
+  .stat span{background:var(--tint);padding:6px 10px;border-radius:4px}
+  .bar{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:2px solid var(--line);padding:10px 16px;z-index:10;box-shadow:0 -2px 12px rgba(0,23,90,.1)}
+  .bar .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px}
+  #status{font-size:14px;font-weight:600}
+  #status.dirty{color:var(--red-ink)}
+  #status.ok{color:var(--ok)}
+  .acts{display:flex;gap:8px}
+  .best{display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap}
+  .best .in{width:150px}
+  svg{width:100%;height:auto;display:block}
+  [hidden]{display:none!important}
+  .symsum{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:6px}
+  .symsum span{font-weight:600}
+  .reg{padding:8px 16px 110px;font-size:11px;line-height:1.5;color:#00175A;opacity:.6}
+  .reg .wrap{max-width:760px}
+  .regrow{display:flex;align-items:center;gap:8px;margin-bottom:4px}
+  .ce{font:700 15px/1 Arial,sans-serif;letter-spacing:-1px}
+  .md{border:1px solid currentColor;padding:1px 4px;font-weight:700;border-radius:2px}
+  .toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:var(--ok);color:#fff;padding:11px 18px;border-radius:4px;z-index:20;display:none;max-width:90%;text-align:center}
+  .toast.bad{background:var(--red-ink)}
+  @media(max-width:600px){.opt{padding:11px 10px;font-size:14px}header{padding:12px 14px}main{padding:10px 10px 130px}.card{padding:16px}.bar .wrap{flex-direction:column;align-items:stretch;gap:8px}#status{text-align:center}.acts button{flex:1}.grid2{grid-template-columns:1fr}.dayhead h2{font-size:17px}}
+</style>
+</head>
+<body>
+<header><div class="wrap hd"><div><h1>PEF-seurantalomake</h1><p>Päivittäinen uloshengityksen huippuvirtauksen seuranta</p></div><a href="prototype.html#aiemmat">Näytä aiemmat</a></div></header>
+<main>
+  <div class="card">
+    <div class="best">
+      <div class="in"><label class="f" for="best">Oma paras PEF (l/min)</label><input type="number" id="best" inputmode="numeric" min="100" max="900"></div>
+      <p class="sub" style="flex:1;min-width:180px;margin:0">Hoitaja tai lääkäri määrittää arvon. Värialueet lasketaan siitä.</p>
+    </div>
+  </div>
+
+  <div class="card">
+    <button class="sec" id="trendBtn" type="button" aria-expanded="false" aria-controls="trendBox" style="width:100%">Näytä seuranta 14 päivältä</button>
+    <div id="trendBox" hidden style="margin-top:14px">
+      <p class="sub">Päivän parhaat arvot: ennen lääkettä ● ja lääkkeen jälkeen ■. Taustan värit näyttävät alueet omaan parhaaseen arvoon verrattuna.</p>
+      <div id="chart"></div>
+      <div class="legend" style="margin-top:6px"><span>Vihreä: yli 80 %</span><span>Keltainen: 60–80 %</span><span>Punainen: alle 60 %</span></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="strip" id="strip" aria-label="Päivät"></div>
+    <div class="legend"><span>✓ valmis</span><span>○ luonnos</span><span>– ei merkintöjä</span></div>
+  </div>
+
+  <div class="card" id="form">
+    <div class="dayhead">
+      <button class="icon" id="prev" aria-label="Edellinen päivä">‹</button>
+      <h2 id="dayTitle"></h2>
+      <button class="icon" id="next" aria-label="Seuraava päivä">›</button>
+    </div>
+
+    <h3>Ennen lääkettä</h3>
+    <p class="sub">Valitse ensin ajankohta, sitten puhalla kolme kertaa ja kirjaa arvot.</p>
+    <div id="beforeBox"></div>
+    <hr>
+    <h3>Lääkkeen jälkeen</h3>
+    <p class="sub">Valitse ensin ajankohta, sitten puhalla kolme kertaa ja kirjaa arvot.</p>
+    <div id="afterBox"></div>
+    <div class="stat" id="stat"></div>
+    <hr>
+
+    <h3>Lääkitys</h3>
+    <label class="f" for="relief" style="margin-top:10px">Avaavan lääkkeen annokset tänään (kpl)</label>
+    <div class="step"><button class="icon" data-step="-1" aria-label="Vähennä">−</button><input type="number" id="relief" inputmode="numeric" min="0" max="40" placeholder="0"><button class="icon" data-step="1" aria-label="Lisää">+</button></div>
+    <label class="opt" style="margin-top:10px"><input type="checkbox" id="maint">Otin säännöllisen ylläpitolääkkeen</label>
+    <hr>
+
+    <h3>Oireet tänään</h3>
+    <div class="symsum"><span id="symSum">Ei oireita</span><button class="sec" id="symBtn" type="button" aria-expanded="false" aria-controls="symBox">Lisää oire</button></div>
+    <div id="symBox" hidden>
+      <p class="sub" style="margin-top:12px">Yskä, hengenahdistus, uloshengityksen vinkuna tai puristava tunne rinnassa.</p>
+      <div class="seg" id="sym"></div>
+      <label class="opt" style="margin-top:8px"><input type="checkbox" id="night">Heräsin yöllä hengitysoireisiin</label>
+    </div>
+    <hr>
+
+    <h3>Mahdolliset oireita lisänneet tekijät</h3>
+    <div class="grid2" id="trig" style="margin-top:10px"></div>
+    <hr>
+
+    <label class="f" for="note">Muistiinpanot</label>
+    <textarea id="note" placeholder="Esim. lääkkeen vaikutus, matka, rasitus…"></textarea>
+  </div>
+
+</main>
+<footer class="reg"><div class="wrap">
+  <div class="regrow"><span class="ce" aria-label="CE-merkintä">CE</span><span class="md">MD</span><span>Lääkinnällinen laite</span></div>
+  <div>Valmistaja: [valmistajan nimi ja osoite] · UDI-DI: [koodi] · Versio 1.0 (2026-12)</div>
+  <div>Käyttötarkoitus: hengityksen huippuvirtauksen seuranta ja kirjaaminen. Lue käyttöohje ennen käyttöä. Ei korvaa hoitavan lääkärin arviota.</div>
+</div></footer>
+
+<div class="bar"><div class="wrap">
+  <div id="status"></div>
+  <div class="acts"><button class="sec" id="draft">Tallenna luonnos</button><button id="done">Tallenna päivä valmiiksi</button></div>
+</div></div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+const KEY="pef_v2", $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const WD=["su","ma","ti","ke","to","pe","la"], WDL=["Sunnuntai","Maanantai","Tiistai","Keskiviikko","Torstai","Perjantai","Lauantai"];
+const SYM=["Ei oireita","Lieviä oireita","Kohtalaisia oireita","Vaikeita oireita"];
+const TRIG=["Flunssa tai infektio","Kylmä ilma","Rasitus","Siitepöly","Pöly tai eläimet","Savu tai hajusteet"];
+const key=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+const parse=k=>{const [y,m,d]=k.split("-");return new Date(+y,m-1,+d)};
+const addDays=(k,n)=>{const d=parse(k);d.setDate(d.getDate()+n);return key(d)};
+const today=key(new Date());
+const blank=()=>({before:{when:"",p:["","",""]},after:{when:"",p:["","",""]},sym:0,night:false,relief:"",maint:false,trig:[],note:"",status:"empty",savedAt:null});
+const clone=o=>JSON.parse(JSON.stringify(o));
+
+function seed(){
+  const days={};
+  for(let i=13;i>=1;i--){
+    const k=addDays(today,-i), e=blank(), dip=(i===7||i===6)?-0.22:0, w=Math.sin(i*1.7);
+    const am=Math.round(450*(0.84+dip+0.05*w)), pm=Math.round(450*(0.93+dip+0.04*Math.cos(i*2.1)));
+    e.before.p=[am-12,am,am-5].map(String);e.after.p=[pm-8,pm-3,pm].map(String);
+    e.before.when="am";e.after.when="am";
+    e.sym=dip?2:(i%4===0?1:0);e.night=!!dip;e.relief=String(dip?4:(i%4===0?1:0));e.maint=true;
+    e.trig=dip?["Flunssa tai infektio"]:[];e.status="done";e.savedAt=parse(k).getTime()+72000000;days[k]=e;
+  }
+  const y=addDays(today,-1);
+  days[y]={...blank(),before:{when:"am",p:["395","410","405"]},status:"draft",savedAt:parse(y).getTime()+30000000};
+  return {best:450,days};
+}
+let S;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!S||!S.days)S=seed();
+const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+persist();
+
+let curKey=today, cur=null, dirty=false;
+const valid=v=>v===""||(Number.isInteger(+v)&&+v>=50&&+v<=900);
+const zone=v=>{const r=v/S.best;return r>=.8?["g","Vihreä alue"]:r>=.6?["y","Keltainen alue"]:["r","Punainen alue"]};
+const pefBest=p=>{const n=p.filter(v=>v!==""&&valid(v)).map(Number);return n.length?Math.max(...n):null};
+const hasContent=e=>e.before.p.some(v=>v!=="")||e.after.p.some(v=>v!=="")||e.sym>0||e.night||e.relief!==""||e.maint||e.trig.length||e.note.trim();
+const fmtT=ts=>{const d=new Date(ts);return `${d.getHours()}:${String(d.getMinutes()).padStart(2,"0")}`};
+const fmtD=k=>{const d=parse(k);return `${d.getDate()}.${d.getMonth()+1}.`};
+
+function toast(m,bad){const t=$("#toast");t.textContent=m;t.className="toast"+(bad?" bad":"");t.style.display="block";clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display="none",2200)}
+
+// Rakenne
+function timeBox(t){
+  return `<div class="seg" role="radiogroup" aria-label="Ajankohta"><label class="opt"><input type="radio" name="${t}when" value="am">Aamu</label><label class="opt"><input type="radio" name="${t}when" value="pm">Ilta</label></div>
+  <div class="blows" style="margin-top:12px">${[0,1,2].map(i=>`<div><label class="f" for="${t}${i}">Puhallus ${i+1}</label><input type="number" id="${t}${i}" inputmode="numeric" placeholder="l/min" disabled></div>`).join("")}</div>
+  <div class="res" id="${t}Res"></div>`;
+}
+$("#beforeBox").innerHTML=timeBox("before");$("#afterBox").innerHTML=timeBox("after");
+$("#sym").innerHTML=SYM.map((s,i)=>`<label class="opt"><input type="radio" name="sym" value="${i}">${s}</label>`).join("");
+$("#trig").innerHTML=TRIG.map(s=>`<label class="opt"><input type="checkbox" name="trig" value="${s}">${s}</label>`).join("");
+
+function loadDay(k){
+  curKey=k;cur=clone(S.days[k]||blank());dirty=false;
+  ["before","after"].forEach(t=>{
+    cur[t].p.forEach((v,i)=>$(`#${t}${i}`).value=v);
+    $$(`input[name=${t}when]`).forEach(r=>r.checked=r.value===cur[t].when);
+  });
+  $$("input[name=sym]").forEach(r=>r.checked=cur.sym!=null&&+r.value===cur.sym);
+  $("#night").checked=cur.night;$("#relief").value=cur.relief;$("#maint").checked=cur.maint;
+  $$("input[name=trig]").forEach(c=>c.checked=cur.trig.includes(c.value));
+  $("#note").value=cur.note;
+  setSym(cur.sym>0||cur.night);
+  const d=parse(k);
+  $("#dayTitle").innerHTML=`${WDL[d.getDay()]} ${d.getDate()}.${d.getMonth()+1}.${d.getFullYear()}${k===today?"<small>Tänään</small>":""}`;
+  $("#prev").disabled=false;$("#next").disabled=k>=today;
+  derive();
+}
+function setSym(open){
+  $("#symBox").hidden=!open;const b=$("#symBtn");b.setAttribute("aria-expanded",open);
+  const has=cur.sym>0||cur.night;
+  b.textContent=open?"Piilota":(has?"Muokkaa oireita":"Lisää oire");
+  $("#symSum").textContent=has?`${SYM[cur.sym||0]}${cur.night?", heräsin yöllä":""}`:"Ei oireita";
+}
+function readForm(){
+  ["before","after"].forEach(t=>{
+    cur[t].p=[0,1,2].map(i=>$(`#${t}${i}`).value.trim());
+    cur[t].when=($(`input[name=${t}when]:checked`)||{}).value||"";
+  });
+  const s=$("input[name=sym]:checked");cur.sym=s?+s.value:0;
+  cur.night=$("#night").checked;cur.relief=$("#relief").value.trim();cur.maint=$("#maint").checked;
+  cur.trig=$$("input[name=trig]:checked").map(c=>c.value);cur.note=$("#note").value;
+}
+const invalid=()=>["before","after"].some(t=>cur[t].p.some(v=>!valid(v)))||!(cur.relief===""||(+cur.relief>=0&&+cur.relief<=40));
+
+function derive(){
+  let stat=[];
+  ["before","after"].forEach(t=>{
+    const bad=cur[t].p.map(valid);
+    [0,1,2].forEach(i=>$(`#${t}${i}`).classList.toggle("bad",!bad[i]));
+    const b=pefBest(cur[t].p),box=$(`#${t}Res`);
+    [0,1,2].forEach(i=>$(`#${t}${i}`).disabled=!cur[t].when);
+    box.innerHTML=bad.includes(false)?`<span class="err">Anna arvo välillä 50–900 l/min.</span>`:
+      !cur[t].when?`<span style="opacity:.7">Valitse ensin ajankohta (aamu tai ilta).</span>`:
+      b==null?`<span style="opacity:.7">Paras arvo näkyy tässä, kun olet kirjannut puhalluksia.</span>`:
+      `<b>Paras: ${b} l/min</b><span class="chip z-${zone(b)[0]}">${zone(b)[1]} · ${Math.round(b/S.best*100)} %</span>`;
+  });
+  const a=pefBest(cur.before.p),p=pefBest(cur.after.p);
+  if(a&&p){const c=Math.round((p-a)/a*100);stat.push(`<span>Muutos lääkkeen jälkeen: <b>${c>0?"+":""}${c} %</b></span>`)}
+  $("#stat").innerHTML=stat.join("");
+  const st=$("#status"),saved=S.days[curKey];
+  if(dirty){st.textContent="● Tallentamattomia muutoksia";st.className="dirty"}
+  else if(saved&&saved.status==="draft"){st.textContent=`Luonnos tallennettu klo ${fmtT(saved.savedAt)}`;st.className=""}
+  else if(saved&&saved.status==="done"){st.textContent=`✓ Valmis, tallennettu klo ${fmtT(saved.savedAt)}`;st.className="ok"}
+  else{st.textContent="Ei vielä merkintöjä";st.className=""}
+  const isDone=saved&&saved.status==="done";
+  $("#draft").style.display=isDone?"none":"";
+  $("#done").textContent=isDone?"Tallenna muutokset":"Tallenna päivä valmiiksi";
+  renderStrip();renderChart();
+}
+
+// Tallennus
+function save(status,quiet){
+  readForm();
+  if(!quiet&&invalid()){toast("Korjaa punaisella merkityt arvot ennen tallennusta.",true);return false}
+  const e=clone(cur);
+  ["before","after"].forEach(t=>e[t].p=e[t].p.map(v=>valid(v)?v:""));
+  if(!hasContent(e)){if(!quiet)toast("Ei tallennettavaa – kirjaa ensin jotain.",true);return false}
+  const prev=S.days[curKey];
+  e.status=status==="done"||(prev&&prev.status==="done")?"done":"draft";
+  e.savedAt=Date.now();
+  S.days[curKey]=e;persist();dirty=false;
+  return true;
+}
+$("#draft").onclick=()=>{if(save("draft")){derive();toast("Luonnos tallennettu – voit jatkaa myöhemmin")}};
+$("#done").onclick=()=>{
+  const was=S.days[curKey]&&S.days[curKey].status==="done";
+  if(save("done")){derive();toast(was?"Muutokset tallennettu":"Päivä tallennettu valmiiksi")}
+};
+function switchDay(k){
+  if(k>today)return;
+  if(dirty&&save("draft",true))toast("Edellisen päivän muutokset tallennettiin luonnoksena");
+  loadDay(k);
+  const el=$(`.day[data-k="${k}"]`);if(el)el.scrollIntoView({inline:"center",block:"nearest",behavior:"smooth"});
+}
+$("#prev").onclick=()=>switchDay(addDays(curKey,-1));
+$("#next").onclick=()=>switchDay(addDays(curKey,1));
+
+$("#symBtn").onclick=()=>setSym($("#symBox").hidden);
+$("#trendBtn").onclick=()=>{const h=$("#trendBox").hidden;$("#trendBox").hidden=!h;$("#trendBtn").setAttribute("aria-expanded",h);$("#trendBtn").textContent=h?"Piilota seuranta":"Näytä seuranta 14 päivältä"};
+$("#form").addEventListener("input",()=>{readForm();dirty=true;derive()});
+$("#form").addEventListener("change",()=>{readForm();dirty=true;setSym(!$("#symBox").hidden);derive()});
+$$("[data-step]").forEach(b=>b.onclick=()=>{
+  const i=$("#relief");i.value=Math.max(0,Math.min(40,(+i.value||0)+ +b.dataset.step));
+  readForm();dirty=true;derive();
+});
+$("#best").value=S.best;
+$("#best").onchange=e=>{const v=+e.target.value;if(v>=100&&v<=900){S.best=v;persist();toast("Oma paras arvo päivitetty")}else e.target.value=S.best;derive()};
+addEventListener("beforeunload",e=>{if(dirty){e.preventDefault();e.returnValue=""}});
+
+// Päivälista
+function renderStrip(){
+  const el=$("#strip");
+  const first=addDays(today,-13),keys=[...Array(14)].map((_,i)=>addDays(first,i));
+  if(!keys.includes(curKey))keys.unshift(curKey);
+  el.innerHTML=keys.map(k=>{
+    const e=S.days[k],st=e?e.status:"empty",d=parse(k);
+    return `<button class="day ${st} ${k===curKey?"sel":""}" data-k="${k}" ${k>today?"disabled":""} aria-label="${WDL[d.getDay()]} ${fmtD(k)}, ${st==="done"?"valmis":st==="draft"?"luonnos":"ei merkintöjä"}">${WD[d.getDay()]}<b>${d.getDate()}</b><i>${st==="done"?"✓":st==="draft"?"○":"–"}</i></button>`}).join("");
+  const keep=el.scrollLeft;
+  el.querySelectorAll(".day").forEach(b=>b.onclick=()=>switchDay(b.dataset.k));
+  el.scrollLeft=keep;
+}
+
+// Kuvaaja
+function renderChart(){
+  const W=600,H=266,L=42,R=22,T=10,B=44,best=S.best;
+  const keys=[...Array(14)].map((_,i)=>addDays(today,i-13));
+  const pts=keys.map(k=>{const e=k===curKey?cur:S.days[k];return e?{a:pefBest(e.before.p),p:pefBest(e.after.p)}:{}});
+  const vals=pts.flatMap(x=>[x.a,x.p]).filter(Boolean);
+  const yMax=Math.ceil(Math.max(best*1.1,...vals)/50)*50, yMin=Math.max(0,Math.floor(Math.min(best*.5,...vals)/50)*50-0);
+  const x=i=>L+(W-L-R)*i/13, y=v=>T+(H-T-B)*(1-(v-yMin)/(yMax-yMin));
+  const band=(lo,hi,c)=>{const a=Math.max(lo,yMin),b=Math.min(hi,yMax);return a<b?`<rect x="${L}" y="${y(b)}" width="${W-L-R}" height="${y(a)-y(b)}" fill="${c}"/>`:""};
+  let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="PEF-arvojen seuranta 14 päivän ajalta">`;
+  s+=band(0,best*.6,"#FFE3E5")+band(best*.6,best*.8,"#FFF3B8")+band(best*.8,yMax,"#DDF6E5");
+  for(let v=Math.ceil(yMin/100)*100;v<=yMax;v+=100)s+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="#fff" stroke-width="1.5"/><text x="${L-6}" y="${y(v)+4}" font-size="12" text-anchor="end" fill="#00175A">${v}</text>`;
+  s+=`<line x1="${L}" x2="${W-R}" y1="${y(best)}" y2="${y(best)}" stroke="#00175A" stroke-dasharray="5 4" stroke-width="1.2"/><text x="${W-R}" y="${y(best)-4}" font-size="11" text-anchor="end" fill="#00175A">oma paras ${best}</text>`;
+  const line=(f,c,sq)=>{
+    let d="",run=false,dots="";
+    pts.forEach((p,i)=>{const v=p[f];if(!v){run=false;return}d+=`${run?"L":"M"}${x(i)} ${y(v)} `;run=true;
+      dots+=sq?`<rect x="${x(i)-4}" y="${y(v)-4}" width="8" height="8" fill="${c}"/>`:`<circle cx="${x(i)}" cy="${y(v)}" r="4.5" fill="${c}"/>`});
+    return `<path d="${d}" fill="none" stroke="${c}" stroke-width="2"/>${dots}`};
+  s+=line("a","#005293",false)+line("p","#269EEF",true);
+  keys.forEach((k,i)=>{const d=parse(k),w=k===curKey?' font-weight="800"':"";s+=`<text x="${x(i)}" y="${H-24}" font-size="11" text-anchor="middle" fill="#00175A"${w}>${WD[d.getDay()]}</text><text x="${x(i)}" y="${H-9}" font-size="11" text-anchor="middle" fill="#00175A"${w}>${d.getDate()}.${d.getMonth()+1}.</text>`});
+  $("#chart").innerHTML=s+"</svg>";
+}
+
+loadDay(today);
+setTimeout(()=>{const el=$(`.day[data-k="${today}"]`);if(el)el.scrollIntoView({inline:"end",block:"nearest"})},0);
+</script>
+</body>
+</html>

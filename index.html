@@ -55,6 +55,18 @@
   .entry small{display:block;color:var(--mute);opacity:.8}
   .pts{font-size:22px;font-weight:800;color:var(--accent);white-space:nowrap}
   #listView{display:none}
+  .cat{margin:22px 0 8px;padding:14px 16px;background:var(--accent);color:#fff;border-radius:4px}
+  .cat h2{margin:0 0 10px;font-size:20px}
+  .cat .ctl{display:flex;gap:8px;flex-wrap:wrap}
+  .cat button{background:#fff;color:var(--accent);padding:10px 16px}
+  .cat button.pri{background:var(--bright);color:#00175A}
+  .cat button:focus-visible{outline-color:#fff}
+  .chip{display:inline-block;padding:2px 8px;border-radius:99px;font-size:12px;font-weight:700;background:var(--tint);color:var(--accent);margin-left:6px}
+  .chip.d{background:#FFF3B8;color:#6b5400}
+  .empty{opacity:.8;margin:0}
+  .chartbox svg{width:100%;height:auto;display:block}
+  .lg{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;margin-top:6px}
+  .dlg .kv{margin:0 0 10px}
   dialog{width:calc(100% - 24px);max-width:640px;max-height:90vh;padding:0;border:0;border-radius:4px;color:var(--ink);font-family:inherit}
   dialog::backdrop{background:rgba(0,23,90,.5)}
   .dlg{padding:22px;overflow:auto;max-height:90vh}
@@ -68,9 +80,9 @@
   .actions button{flex:1;min-width:110px}
   .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ok);color:#fff;padding:12px 20px;border-radius:4px;z-index:20;display:none}
   button:focus-visible,.opt:focus-within{outline:3px solid var(--bright);outline-offset:2px}
-  @media(max-width:600px){header{padding:10px 14px}.top h1{font-size:14px}.step{width:26px;height:26px;font-size:12px}main{padding:8px 10px 60vh}.card{padding:16px}h2{font-size:18px;margin-bottom:12px}.opt{padding:14px;min-height:52px}.row{flex-direction:column-reverse;align-items:stretch}.row button{width:100%}.hint{text-align:center}.big{font-size:44px}.entry{flex-wrap:wrap}}
+  @media(max-width:600px){.link{white-space:normal;text-align:right;font-size:13px}.top h1{flex:1;min-width:0}header{padding:10px 14px}.top h1{font-size:14px}.step{width:26px;height:26px;font-size:12px}main{padding:8px 10px 60vh}.card{padding:16px}h2{font-size:18px;margin-bottom:12px}.opt{padding:14px;min-height:52px}.row{flex-direction:column-reverse;align-items:stretch}.row button{width:100%}.hint{text-align:center}.big{font-size:44px}.entry{flex-wrap:wrap}}
   button,.opt{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
-  @media print{header,main,.toast,.actions{display:none!important}dialog{position:static;width:100%;max-width:none;max-height:none;box-shadow:none}.dlg{max-height:none;overflow:visible}}
+  @media print{header,main,.toast,.toast,.actions{display:none!important}dialog{position:static;width:100%;max-width:none;max-height:none;box-shadow:none}.dlg{max-height:none;overflow:visible}}
 </style>
 </head>
 <body>
@@ -83,7 +95,6 @@
 <main id="listView">
   <h2 style="margin:12px 0 16px">Aiemmat vastaukset</h2>
   <div id="list"></div>
-  <div class="stack"><button id="newTest">Aloita uusi testi</button></div>
 </main>
 
 <dialog id="dlg"><div class="dlg" id="dlgBody"></div></dialog>
@@ -232,14 +243,110 @@ $("#dlg").addEventListener("click",e=>{if(e.target.id==="dlg")e.target.close()})
 let tt;function toast(m){const t=$("#toast");t.textContent=m;t.style.display="block";clearTimeout(tt);tt=setTimeout(()=>t.style.display="none",2000)}
 
 // Aiemmat
+const PEFKEY="pef_v2";
+const pad=n=>String(n).padStart(2,"0");
+const kd=k=>{const [y,m,d]=k.split("-");return new Date(+y,m-1,+d)};
+const fd=k=>{const d=kd(k);return `${d.getDate()}.${d.getMonth()+1}.${d.getFullYear()}`};
+const fshort=k=>{const d=kd(k);return `${["su","ma","ti","ke","to","pe","la"][d.getDay()]} ${d.getDate()}.${d.getMonth()+1}.`};
+function pefData(){
+  try{const x=JSON.parse(localStorage.getItem(PEFKEY));if(x&&x.days)return x}catch(e){}
+  const days={},base=new Date();
+  for(let i=13;i>=1;i--){
+    const d=new Date(base);d.setDate(d.getDate()-i);
+    const k=`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`,dip=(i===7||i===6)?-.22:0;
+    const am=Math.round(450*(.84+dip+.05*Math.sin(i*1.7))),pm=Math.round(450*(.93+dip+.04*Math.cos(i*2.1)));
+    days[k]={before:{when:"am",p:[am-12,am,am-5].map(String)},after:{when:"am",p:[pm-8,pm-3,pm].map(String)},sym:dip?2:0,night:!!dip,relief:String(dip?4:0),maint:true,trig:dip?["Flunssa tai infektio"]:[],note:"",status:i===1?"draft":"done"};
+    if(i===1)days[k].after={when:"",p:["","",""]};
+  }
+  return {best:450,days};
+}
+const pBest=p=>{const n=(p||[]).filter(v=>v!=="").map(Number).filter(v=>v>0);return n.length?Math.max(...n):null};
+const PSYM=["Ei oireita","Lieviä oireita","Kohtalaisia oireita","Vaikeita oireita"];
+const pefKeys=D=>Object.keys(D.days).filter(k=>D.days[k].status!=="empty"&&(pBest(D.days[k].before.p)||pBest(D.days[k].after.p))).sort();
+
+function svgChart({pts,yMin,yMax,bands,lines,series,label}){
+  const W=600,H=260,L=42,R=12,T=12,B=30,n=pts.length;
+  const x=i=>n<2?(L+W-R)/2:L+(W-L-R)*i/(n-1),y=v=>T+(H-T-B)*(1-(v-yMin)/(yMax-yMin));
+  let o=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${label}">`;
+  (bands||[]).forEach(b=>{const lo=Math.max(b[0],yMin),hi=Math.min(b[1],yMax);if(lo<hi)o+=`<rect x="${L}" y="${y(hi)}" width="${W-L-R}" height="${y(lo)-y(hi)}" fill="${b[2]}"/>`});
+  const step=(yMax-yMin)>100?100:(yMax-yMin)>20?10:5;
+  for(let v=Math.ceil(yMin/step)*step;v<=yMax;v+=step)o+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="#A3DEFF" stroke-width="1"/><text x="${L-6}" y="${y(v)+4}" font-size="12" text-anchor="end" fill="#00175A">${v}</text>`;
+  (lines||[]).forEach(l=>o+=`<line x1="${L}" x2="${W-R}" y1="${y(l.v)}" y2="${y(l.v)}" stroke="#00175A" stroke-dasharray="5 4"/><text x="${W-R}" y="${y(l.v)-4}" font-size="11" text-anchor="end" fill="#00175A">${l.t}</text>`);
+  series.forEach(se=>{
+    let d="",run=false,dots="";
+    pts.forEach((pt,i)=>{const v=pt[se.k];if(v==null){run=false;return}d+=`${run?"L":"M"}${x(i)} ${y(v)} `;run=true;
+      dots+=se.sq?`<rect x="${x(i)-4}" y="${y(v)-4}" width="8" height="8" fill="${se.c}"/>`:`<circle cx="${x(i)}" cy="${y(v)}" r="4.5" fill="${se.c}"/>`});
+    o+=`<path d="${d}" fill="none" stroke="${se.c}" stroke-width="2"/>${dots}`;
+  });
+  const every=Math.ceil(n/8);
+  pts.forEach((pt,i)=>{if(i%every===0||i===n-1)o+=`<text x="${x(i)}" y="${H-8}" font-size="12" text-anchor="middle" fill="#00175A">${pt.x}</text>`});
+  return o+"</svg>";
+}
+function openChart(cat){
+  let title,body,desc;
+  if(cat==="audit"){
+    const a=(loadEntries()||[]).slice().sort((x,y)=>x.ts-y.ts);
+    title="AUDIT-testi – kehitys";
+    if(!a.length){body='<p class="empty">Ei vielä tallennettuja vastauksia.</p>';desc=""}
+    else{
+      const d=x=>{const t=new Date(x);return `${t.getDate()}.${t.getMonth()+1}.`};
+      const last=a[a.length-1],th=last.sex==="f"?6:8;
+      body=`<div class="chartbox">${svgChart({pts:a.map(e=>({x:d(e.ts),v:total(e.sel)})),yMin:0,yMax:40,
+        bands:[[0,th,"#DDF6E5"],[th,16,"#FFF3B8"],[16,40,"#FFE3E5"]],lines:[{v:th,t:`riskiraja ${th} p.`}],series:[{k:"v",c:"#005293"}],label:"AUDIT-pisteet ajan yli"})}</div>
+        <div class="lg"><span>● Pisteet (0–40)</span><span>Vihreä: alle riskirajan</span><span>Keltainen: lisääntynyt riski</span><span>Punainen: haitallinen käyttö tai riippuvuus (16+)</span></div>`;
+      desc=`${a.length} täytettyä lomaketta · viimeisin ${total(last.sel)} / 40 p.`;
+    }
+  }else{
+    const D=pefData(),ks=pefKeys(D);
+    title="PEF-mittaus – kehitys";
+    const pts=ks.slice(-30).map(k=>({x:fshort(k),a:pBest(D.days[k].before.p),p:pBest(D.days[k].after.p)}));
+    if(!pts.length){body='<p class="empty">Ei vielä merkintöjä.</p>';desc=""}
+    else{
+      const vals=pts.flatMap(q=>[q.a,q.p]).filter(Boolean),b=D.best;
+      const yMax=Math.ceil(Math.max(b*1.1,...vals)/50)*50,yMin=Math.floor(Math.min(b*.5,...vals)/50)*50;
+      body=`<div class="chartbox">${svgChart({pts,yMin,yMax,bands:[[0,b*.6,"#FFE3E5"],[b*.6,b*.8,"#FFF3B8"],[b*.8,yMax,"#DDF6E5"]],
+        lines:[{v:b,t:`oma paras ${b}`}],series:[{k:"a",c:"#005293"},{k:"p",c:"#269EEF",sq:true}],label:"PEF-arvot ajan yli"})}</div>
+        <div class="lg"><span>● Ennen lääkettä</span><span>■ Lääkkeen jälkeen</span><span>Vihreä: yli 80 %</span><span>Keltainen: 60–80 %</span><span>Punainen: alle 60 %</span></div>`;
+      desc=`${pts.length} päivää · päivän parhaat arvot (l/min)`;
+    }
+  }
+  $("#dlgBody").innerHTML=`<h2>${title}</h2><div class="hint" style="margin-bottom:12px">${desc}</div>${body}
+  <div class="actions"><button class="sec" id="pdf">Tulosta</button><button id="close">Sulje</button></div>`;
+  $("#pdf").onclick=()=>window.print();
+  $("#close").onclick=()=>$("#dlg").close();
+  $("#dlg").showModal();
+}
+function openPef(k){
+  const D=pefData(),e=D.days[k],t=x=>x.p.filter(v=>v!=="").join(", ")||"–";
+  const W={am:"aamu",pm:"ilta"},w=x=>x.when?` (${W[x.when]})`:"";
+  const rows=[["Ennen lääkettä (l/min)",t(e.before)+w(e.before)],["Lääkkeen jälkeen (l/min)",t(e.after)+w(e.after)],["Oireet",(e.sym>0||e.night)?PSYM[e.sym||0]+(e.night?", heräsin yöllä":""):"Ei oireita"],
+    ["Avaavan lääkkeen annokset",e.relief===""?"–":e.relief],["Ylläpitolääke",e.maint?"Otettu":"Ei merkitty"],
+    ["Oireita lisänneet tekijät",(e.trig||[]).join(", ")||"–"],["Muistiinpanot",(e.note||"").trim()||"–"]];
+  modalText=`PEF-mittaus – ${fd(k)}${e.status==="draft"?" (luonnos)":""}\n\n`+rows.map(r=>`${r[0]}: ${r[1]}`).join("\n");
+  $("#dlgBody").innerHTML=`<h2>PEF-mittaus ${fd(k)}</h2><div class="hint" style="margin-bottom:14px">${e.status==="draft"?"Luonnos":"Valmis"}</div>
+  ${rows.map(r=>`<p class="kv">${r[0]}<span class="ans">${r[1]}</span></p>`).join("")}
+  <div class="actions"><button class="sec" id="copy">Kopioi</button><button class="sec" id="pdf">Tulosta PDF</button><button id="close">Sulje</button></div>`;
+  $("#copy").onclick=copyText;$("#pdf").onclick=()=>window.print();$("#close").onclick=()=>$("#dlg").close();
+  $("#dlg").showModal();
+}
 function renderList(){
   const a=(loadEntries()||[]).slice().sort((x,y)=>y.ts-x.ts);
-  $("#list").innerHTML=a.length?a.map(e=>{
-    const sc=total(e.sel), m=missingOf(e.sel);
-    return `<div class="card entry"><div><b>${fmt(e.ts)}</b><small>${risk(sc,e.sex)[0]}${m?` · ${m} vastaamatta`:""}</small></div>
-    <div class="pts">${sc} / 40</div><button class="sec" data-id="${e.id}">Avaa vastaukset</button></div>`}).join("")
-    :`<div class="card"><p>Ei tallennettuja vastauksia vielä.</p></div>`;
-  $("#list").querySelectorAll("button").forEach(b=>b.onclick=()=>openModal(a.find(e=>e.id==b.dataset.id)));
+  const D=pefData(),pk=pefKeys(D).reverse();
+  const head=(t,id,newLabel)=>`<div class="cat"><h2>${t}</h2><div class="ctl"><button class="pri" data-new="${id}">${newLabel}</button><button data-chart="${id}">Näytä kehitys</button></div></div>`;
+  $("#list").innerHTML=
+    head("AUDIT-testi","audit","Avaa uusi testi")+
+    (a.length?a.map(e=>{const sc=total(e.sel),m=missingOf(e.sel);
+      return `<div class="card entry"><div><b>${fmt(e.ts)}</b><small>${risk(sc,e.sex)[0]}${m?` · ${m} vastaamatta`:""}</small></div>
+      <div class="pts">${sc} / 40</div><button class="sec" data-id="${e.id}">Avaa vastaukset</button></div>`}).join(""):`<div class="card"><p class="empty">Ei tallennettuja vastauksia vielä.</p></div>`)+
+    head("PEF-mittaus","pef","Avaa uusi lomake")+
+    (pk.length?pk.map(k=>{const e=D.days[k],am=pBest(e.before.p),pm=pBest(e.after.p);
+      return `<div class="card entry"><div><b>${fd(k)}<span class="chip ${e.status==="draft"?"d":""}">${e.status==="draft"?"Luonnos":"Valmis"}</span></b><small>Ennen lääkettä ${am||"–"} · jälkeen ${pm||"–"} l/min</small></div>
+      <button class="sec" data-pef="${k}">Avaa merkinnät</button></div>`}).join(""):`<div class="card"><p class="empty">Ei merkintöjä vielä.</p></div>`);
+  const L=$("#list");
+  L.querySelectorAll("[data-id]").forEach(b=>b.onclick=()=>openModal(a.find(e=>e.id==b.dataset.id)));
+  L.querySelectorAll("[data-pef]").forEach(b=>b.onclick=()=>openPef(b.dataset.pef));
+  L.querySelectorAll("[data-chart]").forEach(b=>b.onclick=()=>openChart(b.dataset.chart));
+  L.querySelectorAll("[data-new]").forEach(b=>b.onclick=()=>{if(b.dataset.new==="pef")location.href="pef.html";else{history.replaceState(null,"",location.pathname);location.reload()}});
 }
 function showView(v){
   const list=v==="list";
@@ -247,11 +354,11 @@ function showView(v){
   formView.style.display=list?"none":"block";
   $("#listView").style.display=list?"block":"none";
   stepsEl.style.display=list?"none":"flex";
-  $("#nav").textContent=list?"Takaisin testiin":"Näytä aiemmat";
+  $("#nav").textContent=list?"Palaa lomakkeen täyttöön":"Näytä aiemmat";
   window.scrollTo(0,0);sizeHeader();
 }
 $("#nav").onclick=()=>showView($("#listView").style.display==="block"?"form":"list");
-$("#newTest").onclick=()=>location.reload();
+if(location.hash==="#aiemmat")showView("list");
 
 function sizeHeader(){document.documentElement.style.setProperty("--hh",document.querySelector("header").offsetHeight+8+"px")}
 addEventListener("resize",sizeHeader);
